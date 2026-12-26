@@ -17,8 +17,9 @@ INTERFACE = "eth0"
 SERVER_IP = "192.168.56.102"
 
 BASE_DIR = Path(__file__).resolve().parent
-LOG_FILE = BASE_DIR / "simulation_log.csv"
-
+LOG_DIR = BASE_DIR.parent / "experiments" / "development_logs"
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+LOG_FILE = LOG_DIR / "simulation_log.csv"
 
 def run_command(command):
     result = subprocess.run(

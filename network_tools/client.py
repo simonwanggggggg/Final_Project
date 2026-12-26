@@ -21,8 +21,9 @@ TIMEOUT = 5
 
 BASE_DIR = Path(__file__).resolve().parent
 CERT_FILE = BASE_DIR / "certs" / "cert.pem"
-LOG_FILE = BASE_DIR / "https_client_log.csv"
-
+LOG_DIR = BASE_DIR.parent / "experiments" / "development_logs"
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+LOG_FILE = LOG_DIR / "https_client_log.csv"
 
 def main():
 
