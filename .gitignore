@@ -1,4 +1,16 @@
+# Vesper runtime files
+vesper_profiles/
+config.pkl
+*.pkl
 
+# C/C++ build files
+build/
+*.so
+*.o
+*.egg-info/
+
+# Streamlit secrets
+.streamlit/secrets.toml
 # Python virtual environment
 .venv/
 venv/

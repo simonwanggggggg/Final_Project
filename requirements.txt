@@ -1,4 +1,18 @@
-﻿altair==6.4.0
+﻿# GUI
+streamlit
+plotly
+
+# Data processing
+numpy
+pandas
+
+# Vesper detection
+scikit-learn
+scipy
+matplotlib
+prettytable
+Cython
+altair==6.4.0
 anyio==4.16.0
 attrs==26.1.0
 certifi==2026.11.20
