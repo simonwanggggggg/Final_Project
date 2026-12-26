@@ -1,3 +1,11 @@
+# Prompt：
+# 我們這要做 Vesper 中間人攻擊偵測，(提供作業要求及論文內容之pdf檔）
+# 我主要負責 GUI 跟實驗環境。
+# 幫我用Python的Streamlit做一個GUI: 中文、深色模式、簡單、方便Demo
+# 功能：設定目標IP、訓練次數跟window大小
+# 按鍵：開始訓練、開始偵測、停止偵測、開始模擬、停止模擬跟重置系統
+# 畫面上可看到偵測狀態、分數變化圖、系統執行紀錄,讓我可以把結果匯出成CSV
+# 分數按照Vesper window邏輯計算
 
 import streamlit as st
 import pandas as pd
@@ -11,7 +19,7 @@ import time
 # ==========================================
 
 st.set_page_config(
-    page_title="VESPER | Security Monitor",
+    page_title="VESPER｜網路安全偵測系統",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -131,16 +139,16 @@ def add_samples(labels, scenario):
 # ==========================================
 
 with st.sidebar:
-    st.title("Configuration")
+    st.title("系統設定")
 
     target_ip = st.text_input(
-        "Target IP Address",
+        "目標 IP 位址",
         value="192.168.56.102",
         disabled=s.monitoring
     )
 
     training_samples = st.number_input(
-        "Training Samples",
+        "訓練樣本數",
         min_value=10,
         max_value=1000,
         value=200,
@@ -149,7 +157,7 @@ with st.sidebar:
     )
 
     window_size = st.number_input(
-        "Detection Window",
+        "滑動視窗大小",
         min_value=1,
         max_value=100,
         value=10,
@@ -157,21 +165,21 @@ with st.sidebar:
     )
 
     st.text_input(
-        "Detection Algorithm",
+        "偵測演算法",
         value="Local Outlier Factor (LOF)",
         disabled=True
     )
 
     st.divider()
 
-    st.subheader("System Information")
+    st.subheader("系統資訊")
 
-    st.write("Mode: Prototype")
-    st.write("Version: 2.0")
-    st.write("Team: 5")
+    st.write("模式：原型測試")
+    st.write("版本：2.0")
+    st.write("組別：第 5 組")
 
     st.caption(
-        "Vesper-based MITM Detection System"
+        "Vesper 中間人攻擊偵測系統"
     )
 
 config = (
@@ -196,25 +204,25 @@ if (
     s.status = "Standby"
     s.score = None
     s.history = []
-    add_log("[INFO] Configuration changed. Retraining required.")
+    add_log("[資訊] 設定已變更，請重新訓練。")
 
 # ==========================================
 # 5. Header
 # ==========================================
 
-st.title("🛡️ VESPER")
+st.title("🛡️ VESPER 網路安全偵測系統")
 
 st.caption(
-    "MAN-IN-THE-MIDDLE DETECTION SYSTEM"
-    "  |  ECHO ANALYSIS  |  TEAM 5"
+    "中間人攻擊偵測系統"
+    "｜回聲分析（Echo Analysis）｜第 5 組"
 )
 
 st.warning(
-    "PROTOTYPE MODE — All results are simulated."
+    "原型測試模式：所有結果均為模擬資料。"
 )
 
 if not valid_ip:
-    st.error("Please enter a valid IP address.")
+    st.error("請輸入有效的 IP 位址。")
 
 # ==========================================
 # 6. Network Overview
@@ -224,30 +232,32 @@ m1, m2, m3, m4 = st.columns(
     [1, 1.4, 1, 0.8]
 )
 
-m1.metric("Network Status", s.status)
-m2.metric("Target Host", target_ip)
+status_zh = {"Standby": "待命中", "Training": "訓練中", "Ready": "已就緒",
+             "Normal": "正常", "Abnormal": "異常", "Stopped": "已停止"}
+m1.metric("網路狀態", status_zh.get(s.status, s.status))
+m2.metric("目標主機", target_ip)
 
 m3.metric(
-    "Detection Score",
-    "N/A" if s.score is None else f"{s.score:+.2f}"
+    "偵測分數",
+    "尚無資料" if s.score is None else f"{s.score:+.2f}"
 )
 
-m4.metric("Detection Model", "LOF")
+m4.metric("偵測模型", "LOF")
 
 if s.status == "Abnormal":
-    st.error("SIMULATED ALERT: Possible MITM detected.")
+    st.error("模擬警報：偵測到可能的中間人攻擊。")
 
 elif s.status == "Normal":
-    st.success("SIMULATED STATUS: Network is normal.")
+    st.success("模擬狀態：網路正常。")
 
 elif s.status == "Ready":
-    st.info("Model ready. Start detection to continue.")
+    st.info("模型已就緒，請開始偵測。")
 
 elif s.status == "Stopped":
-    st.info("Detection stopped.")
+    st.info("偵測已停止。")
 
 else:
-    st.info("System standby.")
+    st.info("系統待命中。")
 
 # ==========================================
 # 7. Training Progress
@@ -256,7 +266,7 @@ else:
 st.progress(
     s.training_progress / training_samples,
     text=(
-        f"Simulated Training Progress: "
+        f"模擬訓練進度："
         f"{s.training_progress}/{training_samples}"
     )
 )
@@ -265,13 +275,13 @@ st.progress(
 # 8. Experiment Control
 # ==========================================
 
-st.subheader("Experiment Control")
+st.subheader("實驗控制")
 
 c1, c2, c3 = st.columns(3)
 
 with c1:
     if st.button(
-        "▶ Start Training",
+        "▶ 開始訓練",
         width="stretch",
         disabled=s.monitoring or not valid_ip
     ):
@@ -281,7 +291,7 @@ with c1:
         s.score = None
         s.training_progress = 0
 
-        add_log("[TRAINING] Simulated training started.")
+        add_log("[訓練] 開始模擬訓練。")
 
         progress = st.progress(0)
 
@@ -298,13 +308,13 @@ with c1:
         s.trained_config = config
         s.status = "Ready"
 
-        add_log("[TRAINING] Simulated model ready.")
+        add_log("[訓練] 模擬模型已就緒。")
 
         st.rerun()
 
 with c2:
     if st.button(
-        "▶ Start Detection",
+        "▶ 開始偵測",
         width="stretch",
         disabled=(
             not s.model_ready
@@ -321,13 +331,13 @@ with c2:
             "Baseline"
         )
 
-        add_log("[INFO] Simulated detection started.")
+        add_log("[資訊] 開始模擬偵測。")
 
         st.rerun()
 
 with c3:
     if st.button(
-        "■ Stop Detection",
+        "■ 停止偵測",
         width="stretch",
         disabled=not s.monitoring
     ):
@@ -335,7 +345,7 @@ with c3:
         s.simulation = False
         s.status = "Stopped"
 
-        add_log("[INFO] Detection stopped.")
+        add_log("[資訊] 偵測已停止。")
 
         st.rerun()
 
@@ -343,7 +353,7 @@ c4, c5, c6 = st.columns(3)
 
 with c4:
     if st.button(
-        "⚠ Start Simulation",
+        "⚠ 開始模擬",
         width="stretch",
         disabled=(
             not s.monitoring
@@ -352,20 +362,20 @@ with c4:
     ):
         s.simulation = True
 
-        add_log("[SIMULATION] Anomaly scenario started.")
+        add_log("[模擬] 異常情境已啟動。")
 
         add_samples(
             [-1] * window_size,
             "Anomaly Simulation"
         )
 
-        add_log("[ALERT] Simulated MITM warning.")
+        add_log("[ALERT] 模擬中間人攻擊警報。")
 
         st.rerun()
 
 with c5:
     if st.button(
-        "Stop Simulation",
+        "停止模擬",
         width="stretch",
         disabled=not s.simulation
     ):
@@ -376,14 +386,14 @@ with c5:
             "Recovery"
         )
 
-        add_log("[INFO] Simulation stopped.")
-        add_log("[INFO] Simulated network recovery.")
+        add_log("[資訊] 模擬已停止。")
+        add_log("[資訊] 模擬網路已恢復。")
 
         st.rerun()
 
 with c6:
     if st.button(
-        "↻ Reset System",
+        "↻ 重置系統",
         width="stretch"
     ):
         for key, value in initial_state().items():
@@ -401,7 +411,7 @@ chart_col, log_col = st.columns([1.7, 1])
 
 with chart_col:
 
-    st.subheader("Detection Score")
+    st.subheader("偵測分數")
 
     df = pd.DataFrame(s.history)
 
@@ -414,7 +424,7 @@ with chart_col:
                 x=df["Probe"],
                 y=df["Score"],
                 mode="lines+markers",
-                name="Detection Score",
+                name="偵測分數",
                 line=dict(
                     color="#38BDF8",
                     width=3
@@ -427,7 +437,7 @@ with chart_col:
         y=0,
         line_dash="dash",
         line_color="#F59E0B",
-        annotation_text="Decision Boundary"
+        annotation_text="判定門檻"
     )
 
     fig.add_hrect(
@@ -443,8 +453,8 @@ with chart_col:
         height=300,
         paper_bgcolor="#0B1120",
         plot_bgcolor="#111B2E",
-        xaxis_title="Probe Number (Simulated)",
-        yaxis_title="Score",
+        xaxis_title="探測序號（模擬）",
+        yaxis_title="分數",
         yaxis=dict(
             range=[-1.1, 1.1]
         ),
@@ -463,7 +473,7 @@ with chart_col:
 
 with log_col:
 
-    st.subheader("System Logs")
+    st.subheader("系統執行紀錄")
 
     with st.container(
         height=300,
@@ -472,12 +482,12 @@ with log_col:
         if s.logs:
             for log in reversed(s.logs[-50:]):
                 if "[ALERT]" in log:
-                    st.error(log)
+                    st.error(log.replace("[ALERT]", "[警報]"))
                 else:
                     st.caption(log)
         else:
             st.caption(
-                "[SYSTEM] Waiting for operation..."
+                "[系統] 等待操作中…"
             )
 
 st.divider()
@@ -486,7 +496,7 @@ st.divider()
 # 10. Experiment Results
 # ==========================================
 
-st.subheader("Experiment Results")
+st.subheader("實驗結果")
 
 total = len(s.history)
 
@@ -502,13 +512,13 @@ abnormal = sum(
 
 r1, r2, r3, r4 = st.columns(4)
 
-r1.metric("Total Probes", total)
-r2.metric("Normal Probes", normal)
-r3.metric("Abnormal Probes", abnormal)
+r1.metric("總探測次數", total)
+r2.metric("正常次數", normal)
+r3.metric("異常次數", abnormal)
 
 with r4:
     st.download_button(
-        "⬇ Export CSV",
+        "⬇ 匯出 CSV",
         data=df.to_csv(index=False),
         file_name="vesper_simulated_results.csv",
         mime="text/csv",
@@ -516,17 +526,22 @@ with r4:
         width="stretch"
     )
 
-with st.expander("View Experiment Data"):
+with st.expander("查看實驗資料"):
     if not df.empty:
+        display_df = df.copy()
+        display_df["Status"] = display_df["Status"].map({"Normal": "正常", "Abnormal": "異常"})
+        display_df["Scenario"] = display_df["Scenario"].map({"Baseline": "正常基準", "Anomaly Simulation": "異常模擬", "Recovery": "恢復"})
+        display_df["Source"] = display_df["Source"].replace({"Simulated": "模擬"})
+        display_df = display_df.rename(columns={"Timestamp": "時間", "Probe": "探測序號", "Prediction": "預測標籤", "Score": "分數", "Status": "狀態", "Scenario": "情境", "Source": "資料來源"})
         st.dataframe(
-            df,
+            display_df,
             width="stretch",
             hide_index=True
         )
     else:
-        st.info("No experiment data available.")
+        st.info("目前尚無實驗資料。")
 
 st.caption(
-    "VESPER Security Monitor v2.0"
-    " | Team 5 | Prototype Mode"
+    "VESPER 網路安全偵測系統 v2.0"
+    "｜第 5 組｜原型測試模式"
 )
