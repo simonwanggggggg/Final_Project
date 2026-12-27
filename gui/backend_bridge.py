@@ -66,6 +66,7 @@ class VesperBackendAdapter:
         threshold_factor=1.2,
         min_threshold=0.05,
         learning_rate=0.05,
+        reuse_models=False,
     ):
         if os.geteuid() == 0:
             raise BridgeError("請使用一般 kali 帳號執行 GUI，不要 sudo Streamlit。")
@@ -81,6 +82,7 @@ class VesperBackendAdapter:
                 "threshold_factor": threshold_factor,
                 "min_threshold": min_threshold,
                 "learning_rate": learning_rate,
+                "reuse_models": reuse_models,
             },
         )
 
@@ -212,7 +214,7 @@ def verify_lab():
 def validate_config(config):
     keys = {
         "interface", "subnet", "train_samples", "threshold_factor",
-        "min_threshold", "learning_rate",
+        "min_threshold", "learning_rate", "reuse_models",
     }
     if not isinstance(config, dict) or set(config) != keys:
         raise BridgeError("後端設定欄位不正確。")
@@ -220,6 +222,9 @@ def validate_config(config):
         raise BridgeError("只允許本專題的隔離實驗網段。")
     if type(config["train_samples"]) is not int or not 10 <= config["train_samples"] <= 1000:
         raise BridgeError("訓練樣本數必須是 10–1000。")
+
+    if type(config["reuse_models"]) is not bool:
+        raise BridgeError("載入模型設定必須是布林值。")
 
     for key, lower, upper in (
         ("threshold_factor", 1.0, 10.0),
@@ -429,9 +434,12 @@ def run_worker():
 
     verify_lab()
     # 僅具備 Raw Socket 權限的獨立工作程序才匯入原本的 Adapter。
-    from backend_adapter import VesperBackendAdapter as LocalAdapter
+    from model_store import PersistentVesperAdapter, prepare_model_directory
 
-    state = WorkerState(LocalAdapter)
+    model_directory = prepare_model_directory(uid)
+    state = WorkerState(
+        lambda **config: PersistentVesperAdapter(model_directory=model_directory, **config)
+    )
     path = prepare_socket_path(uid)
     server = None
     signal_stop = False
@@ -456,6 +464,7 @@ def run_worker():
         print("==============================================", flush=True)
         print(" Vesper Backend Worker", flush=True)
         print(f" 介面：{LAB_INTERFACE}  網段：{LAB_SUBNET}", flush=True)
+        print(f" 模型保存位置：{model_directory}", flush=True)
         print(" 後端已就緒，等待一般權限的 GUI 連接。", flush=True)
         print(" 目前不會送出探測封包，等待 GUI 啟動監控。", flush=True)
         print("==============================================", flush=True)

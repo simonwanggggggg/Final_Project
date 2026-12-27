@@ -299,18 +299,18 @@ def request_stop(reason="user"):
         add_log(f"[錯誤] {s.error_message}")
 
 
-def start_monitoring(targets, samples, factor, auto):
+def start_monitoring(targets, samples, factor, auto, reuse_models):
     if s.backend is not None and s.backend.running:
         raise RuntimeError("先等待上一個後端停止。")
     if VesperBackendAdapter is None:
         raise RuntimeError(f"無法匯入 backend_adapter.py：{adapter_error}")
     verify_lab_network(targets)
 
-    # 新一輪監控使用新的模型；後端依各主機自行收集訓練樣本。
+    # 新一輪監控依設定載入本機模型，或由後端重新收集訓練樣本。
     for key, value in initial_state().items():
         s[key] = value
     s.manual_targets = targets.copy()
-    s.active_config = (samples, factor, auto)
+    s.active_config = (samples, factor, auto, reuse_models)
 
     backend = VesperBackendAdapter(
         interface=LAB_INTERFACE,
@@ -319,6 +319,7 @@ def start_monitoring(targets, samples, factor, auto):
         threshold_factor=factor,
         min_threshold=0.05,
         learning_rate=0.05,
+        reuse_models=reuse_models,
     )
     s.backend = backend
     try:
@@ -366,6 +367,12 @@ with st.sidebar:
         value=False,
         disabled=locked,
         help="Demo 建議關閉，僅監控手動指定的主機。",
+    )
+    reuse_models = st.checkbox(
+        "優先載入已儲存模型",
+        value=False,
+        disabled=locked,
+        help="設定相符時使用先前模型，沒有可用模型則重新訓練。",
     )
     training_samples = int(st.number_input(
         "每台主機訓練樣本數",
@@ -417,7 +424,7 @@ with c1:
     if st.button("▶ 啟動監控", width="stretch", type="primary",
                  disabled=locked or bool(target_error) or adapter_error is not None):
         try:
-            start_monitoring(targets, training_samples, threshold_factor, auto_discovery)
+            start_monitoring(targets, training_samples, threshold_factor, auto_discovery, reuse_models)
         except Exception as exc:
             s.error_message = f"啟動失敗：{exc}"
             add_log(f"[錯誤] {s.error_message}")
@@ -436,7 +443,7 @@ with c3:
             s[key] = value
         st.rerun()
 
-st.caption("啟動後各主機獨立訓練，訓練完成即開始偵測。實驗情境由外部實驗環境控制。")
+st.caption("各主機獨立訓練並自動儲存正常基準；勾選載入模型可跳過相同設定的訓練。")
 
 # ==========================================
 # 4. Chart Functions
