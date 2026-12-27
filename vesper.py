@@ -653,7 +653,7 @@ class SimpleAutoencoder:
         self.feat_min = np.full(input_dim, np.inf, dtype=np.float64)
         self.feat_max = np.full(input_dim, -np.inf, dtype=np.float64)
 
-    # @staticmethod
+
     
     def _transform(self, v: np.ndarray) -> np.ndarray:
         """將跨數量級的 v_Eh 取 log10，避免單次尖峰拉爆分數"""
@@ -661,7 +661,7 @@ class SimpleAutoencoder:
         v_t[0] = np.log10(max(v_t[0], 0.0) + self.eps)
         return v_t
     
-    
+    @staticmethod
     def _sigmoid(x: np.ndarray) -> np.ndarray:
         x_clipped = np.clip(x, -50.0, 50.0)
         return 1.0 / (1.0 + np.exp(-x_clipped))
