@@ -1,15 +1,23 @@
-# Vesper Detection System
+# Vesper 中間人攻擊偵測系統
 
-## GUI V2.0 啟動方式
+## 環境安裝
 
 ```bash
-cd ~/Vesper_Detection
+python3 -m venv .venv
 source .venv/bin/activate
-streamlit run gui/app.py
+pip install -r requirements.txt
 ```
 
-瀏覽器：http://localhost:8501
+## 啟動 GUI
 
-關閉 GUI：Ctrl + C
+關閉 NAT，保留 Host-only 實驗網路。
 
-**Note:** 目前使用模擬後端，尚未串接真實 Vesper Backend。
+```bash
+bash start_vesper.sh
+```
+
+瀏覽器開啟：http://127.0.0.1:8501
+
+## 關閉系統
+
+先停止 GUI 監控，再於 Terminal 按下 Ctrl+C。
