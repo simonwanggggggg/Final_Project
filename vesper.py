@@ -468,25 +468,35 @@ class MLSDemodulator:
         timeout_sec: float,
     ) -> Tuple[List[float], List[float]]:
         N = len(t_tx)
-        y: List[float] = []
-        z: List[float] = []
 
-        # 1. 計算 RTT 訊號 y[n] = T_rx[n] - T_tx[n]（單位轉為秒）
-        for n in range(N):
-            if t_tx[n] is not None and t_rx[n] is not None:
-                rtt_sec = (t_rx[n] - t_tx[n]) / 1e9
-            else:
-                # 若該封包逾時未收到（例如 DoS 掉包），以保守 timeout_sec 紀錄
-                rtt_sec = timeout_sec
-            y.append(rtt_sec)
+        # 收集成功收到的 RTT 與 Jitter，用中位數當作掉包填補值
+        valid_rtts = [
+            (t_rx[n] - t_tx[n]) / 1e9
+            for n in range(N)
+            if t_tx[n] is not None and t_rx[n] is not None
+        ]
+        rtt_fallback = float(np.median(valid_rtts)) if valid_rtts else timeout_sec
 
-        # 2. 計算 Jitter 訊號 z[t] = T_rx[t] - T_rx[t-1]（相鄰回覆抵達時間差，單位轉為秒）
-        for t in range(1, N):
-            if t_rx[t] is not None and t_rx[t - 1] is not None:
-                jit_sec = (t_rx[t] - t_rx[t - 1]) / 1e9
-            else:
-                jit_sec = timeout_sec
-            z.append(jit_sec)
+        valid_jits = [
+            (t_rx[t] - t_rx[t - 1]) / 1e9
+            for t in range(1, N)
+            if t_rx[t] is not None and t_rx[t - 1] is not None
+        ]
+        jit_fallback = float(np.median(valid_jits)) if valid_jits else timeout_sec
+
+        y: List[float] = [
+            (t_rx[n] - t_tx[n]) / 1e9
+            if (t_tx[n] is not None and t_rx[n] is not None)
+            else rtt_fallback
+            for n in range(N)
+        ]
+
+        z: List[float] = [
+            (t_rx[t] - t_rx[t - 1]) / 1e9
+            if (t_rx[t] is not None and t_rx[t - 1] is not None)
+            else jit_fallback
+            for t in range(1, N)
+        ]
 
         return y, z
 
@@ -633,33 +643,41 @@ class SimpleAutoencoder:
         self.lr = lr
         self.eps = eps
 
-        # 初始化權重（Xavier-like 小隨機數）與偏差項
         rng = np.random.default_rng()
         self.W1 = rng.normal(0.0, 0.5, (input_dim, hidden_dim))
         self.b1 = np.zeros(hidden_dim)
         self.W2 = rng.normal(0.0, 0.5, (hidden_dim, input_dim))
         self.b2 = np.zeros(input_dim)
 
-        # 動態 Min-Max 正規化統計量
+        self._train_buffer: List[np.ndarray] = []
         self.feat_min = np.full(input_dim, np.inf, dtype=np.float64)
         self.feat_max = np.full(input_dim, -np.inf, dtype=np.float64)
 
-    @staticmethod
+    # @staticmethod
+    
+    def _transform(self, v: np.ndarray) -> np.ndarray:
+        """將跨數量級的 v_Eh 取 log10，避免單次尖峰拉爆分數"""
+        v_t = np.array(v, dtype=np.float64, copy=True)
+        v_t[0] = np.log10(max(v_t[0], 0.0) + self.eps)
+        return v_t
+    
+    
     def _sigmoid(x: np.ndarray) -> np.ndarray:
         x_clipped = np.clip(x, -50.0, 50.0)
         return 1.0 / (1.0 + np.exp(-x_clipped))
 
     def update_scaler(self, v: np.ndarray):
-        """訓練階段更新每個特徵的動態 min / max"""
-        self.feat_min = np.minimum(self.feat_min, v)
-        self.feat_max = np.maximum(self.feat_max, v)
+        v_t = self._transform(v)
+        self._train_buffer.append(v_t)
+        arr = np.vstack(self._train_buffer)
+        self.feat_min = np.percentile(arr, 5, axis=0)
+        self.feat_max = np.percentile(arr, 95, axis=0)
 
     def normalize(self, v: np.ndarray) -> np.ndarray:
-        """將原始特徵向量 v 正規化到 [0, 1]（偵測期不更新 scaler，避免攻擊資料污染）"""
+        v_t = self._transform(v)
         denom = self.feat_max - self.feat_min
         denom_safe = np.where(denom < self.eps, 1.0, denom)
-        norm = (v - self.feat_min) / denom_safe
-        # 若特徵尚未出現變化（max == min），固定回傳 0.5；偵測期異常值允許超出 [0, 1]
+        norm = (v_t - self.feat_min) / denom_safe
         norm = np.where(denom < self.eps, 0.5, norm)
         return norm
 
