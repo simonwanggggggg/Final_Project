@@ -822,7 +822,7 @@ if __name__ == "__main__":
     # 觸發條件 B：使用者手動新增（取消註解並填入你的測試目標 IP）
     registry.add_host("10.0.2.129", source="manual")
 
-    fe = FeatureExtractor(m=5, k=3)
+    fe = FeatureExtractor(m=5, k=15)
 
     # 二、建立 Link Prober (LP)
     prober = LinkProber(
