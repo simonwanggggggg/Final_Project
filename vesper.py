@@ -318,8 +318,8 @@ class LinkProber:
         規則 1 前置：量測目標主機對最大封包（1542 bytes）的平均 RTT (μ_RTT*)
         回傳單位：奈秒 (ns)
         """
-        if target_ip in self._mu_rtt_star_ns:
-            return self._mu_rtt_star_ns[target_ip]
+        #if target_ip in self._mu_rtt_star_ns:
+        #   return self._mu_rtt_star_ns[target_ip]
 
         payload = b"A" * MLSModulator.get_payload_size(MLSModulator.MAX_FRAME_SIZE)
         rtts_ns = []
