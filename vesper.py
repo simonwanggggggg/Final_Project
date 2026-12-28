@@ -637,7 +637,7 @@ class SimpleAutoencoder:
     內建動態 Min-Max 正規化，確保三個不同量級的特徵縮放到 [0, 1] 區間
     """
 
-    def __init__(self, input_dim: int = 3, hidden_dim: int = 2, lr: float = 0.05, eps: float = 1e-12):
+    def __init__(self, input_dim: int = 3, hidden_dim: int = 2, lr: float = 0.1, eps: float = 1e-12):
         self.input_dim = input_dim
         self.hidden_dim = hidden_dim
         self.lr = lr
@@ -731,7 +731,7 @@ class HostProfiler:
         train_samples: int = 50,     # 保守設定：訓練期樣本數
         threshold_factor: float = 1.5,  # 保守設定：門檻 = 訓練最大誤差 * 1.5
         min_threshold: float = 0.05,    # 保守設定：最低保底門檻，避免誤報
-        lr: float = 0.05,               # 保守設定：學習率
+        lr: float = 0.1,               # 保守設定：學習率
     ):
         self.train_samples = train_samples
         self.threshold_factor = threshold_factor
@@ -772,8 +772,8 @@ class HostProfiler:
 
             count = len(scores_list)
             if count >= self.train_samples:
-                max_train_score = max(scores_list)
-                tau = max(max_train_score * self.threshold_factor, self.min_threshold)
+                converged_scores = scores_list[len(scores_list) // 2:]
+                tau = max(float(np.percentile(converged_scores, 95)) * self.threshold_factor, self.min_threshold)
                 self._thresholds[target_ip] = tau
                 self._is_trained[target_ip] = True
 
@@ -838,7 +838,7 @@ if __name__ == "__main__":
         train_samples=50,
         threshold_factor=1.2,
         min_threshold=0.05,
-        lr=0.05,
+        lr=0.1,
     )
 
 
