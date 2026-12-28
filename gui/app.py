@@ -317,8 +317,6 @@ def start_monitoring(targets, samples, factor, auto, reuse_models):
         subnet=str(LAB_SUBNET),
         train_samples=samples,
         threshold_factor=factor,
-        min_threshold=0.05,
-        learning_rate=0.05,
         reuse_models=reuse_models,
     )
     s.backend = backend

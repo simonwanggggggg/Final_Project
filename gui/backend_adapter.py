@@ -33,8 +33,6 @@ class VesperBackendAdapter:
         subnet="192.168.56.0/24",
         train_samples=50,
         threshold_factor=1.2,
-        min_threshold=0.05,
-        learning_rate=0.05,
     ):
 
         # 限制探測範圍為本專題的隔離實驗網路
@@ -65,14 +63,12 @@ class VesperBackendAdapter:
 
         self.feature_extractor = FeatureExtractor(
             m=5,
-            k=15,
+            k=3,
         )
 
         self.profiler = HostProfiler(
             train_samples=train_samples,
             threshold_factor=threshold_factor,
-            min_threshold=min_threshold,
-            lr=learning_rate,
         )
 
         # 使用 Queue 傳遞背景執行緒的結果

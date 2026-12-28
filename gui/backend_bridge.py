@@ -64,8 +64,6 @@ class VesperBackendAdapter:
         subnet="192.168.56.0/24",
         train_samples=50,
         threshold_factor=1.2,
-        min_threshold=0.05,
-        learning_rate=0.05,
         reuse_models=False,
     ):
         if os.geteuid() == 0:
@@ -80,8 +78,6 @@ class VesperBackendAdapter:
                 "subnet": subnet,
                 "train_samples": train_samples,
                 "threshold_factor": threshold_factor,
-                "min_threshold": min_threshold,
-                "learning_rate": learning_rate,
                 "reuse_models": reuse_models,
             },
         )
@@ -214,7 +210,7 @@ def verify_lab():
 def validate_config(config):
     keys = {
         "interface", "subnet", "train_samples", "threshold_factor",
-        "min_threshold", "learning_rate", "reuse_models",
+        "reuse_models",
     }
     if not isinstance(config, dict) or set(config) != keys:
         raise BridgeError("後端設定欄位不正確。")
@@ -228,8 +224,6 @@ def validate_config(config):
 
     for key, lower, upper in (
         ("threshold_factor", 1.0, 10.0),
-        ("min_threshold", 0.000001, 1.0),
-        ("learning_rate", 0.000001, 1.0),
     ):
         value = config[key]
         if type(value) not in (int, float) or not math.isfinite(value) or not lower <= value <= upper:

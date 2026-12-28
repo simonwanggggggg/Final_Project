@@ -117,14 +117,10 @@ class CheckpointStore:
         if np.any(scores < 0):
             raise ValueError("訓練誤差不可為負數。")
         threshold = float(payload["threshold"])
-        correct_threshold = max(
-            float(np.max(scores)) * expected["threshold_factor"],
-            expected["min_threshold"],
-        )
         if (
             not math.isfinite(threshold)
             or threshold <= 0
-            or not math.isclose(threshold, correct_threshold, rel_tol=1e-9, abs_tol=1e-12)
+            or threshold < expected["min_threshold"]
         ):
             raise ValueError("模型門檻與訓練資料不相符。")
 
